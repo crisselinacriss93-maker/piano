@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pian</title>
+  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700" rel="stylesheet" type="text/css" />
+  <link href="https://fonts.googleapis.com/css?family=Poiret+One" rel="stylesheet" type="text/css" />
+  <style>
+    * {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      outline: 0;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fff; /* alb-gri deschis */
+      font-family: 'Open Sans', sans-serif;
+    }
+
+    .container {
+      width: 95vw;
+      max-width: 1400px; /* mai mare pentru clape mari */
+      background: #664D44;
+      border-radius: 1em;
+      padding: 2em;
+      box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    }
+
+    ul#note-list {
+      display: flex;
+      justify-content: center;
+      flex-wrap: nowrap;
+      background: linear-gradient(180deg, #664D44 0%, #664D44 50%, #664D44 100%);
+      padding: 1em;
+      border-radius: 0.5em;
+      overflow-x: auto;
+    }
+
+    li {
+      position: relative;
+      cursor: pointer;
+      border-radius: 0.2em;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+      user-select: none;
+      transition: all 0.2s;
+    }
+
+    li.white {
+      width: 4vw;      /* mult mai late */
+      height: 30vh;    /* mult mai înalte */
+      background: #fff;
+      margin: 0 0.2vw;
+    }
+
+    li.black {
+      width: 2.4vw;    /* proporțional cu albul */
+      height: 18vh;
+      background: #5F463E;
+      margin-left: -1.2vw;
+      margin-right: -1.2vw;
+      z-index: 2;
+    }
+
+    li.white:active,
+    li.black:active {
+      box-shadow: 0 0 1em #0af inset;
+    }
+
+    li .text {
+      position: absolute;
+      width: 100%;
+      bottom: 0.5em;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #000;
+      pointer-events: none;
+    }
+
+    li.black .text {
+      color: #fff;
+    }
+
+    audio {
+      display: none;
+    }
+
+    /* Scrollbar mic și discret pentru piano dacă e necesar */
+    ul#note-list::-webkit-scrollbar {
+      height: 0.5em;
+    }
+    ul#note-list::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.2);
+      border-radius: 0.25em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <ul id="note-list"></ul>
+    <div id="audio-container"></div>
+  </div>
+
+  <script>
+    const base = ['http://www.freesound.org/data/previews/117/117','_646701-lq.mp3'];
+    const ids = [ 'D-0','D-sharp-0','E-1','F-1','F-sharp-1','G-1','G-sharp-1','A-1','A-sharp-1','B-1','C-1','C-sharp-1',
+    'D-1','D-sharp-1','E-2','F-2','F-sharp-2','G-2','G-sharp-2','A-2','A-sharp-2','B-2','C-2','C-sharp-2',
+    'D-2','D-sharp-2','E-3','F-3','F-sharp-3','G-3','G-sharp-3','A-3','A-sharp-3','B-3','C-3','C-sharp-3',
+    'D-3'];
+    const nums = [ 720, 719, 714, 716, 715, 718, 717, 708, 707, 709, 711, 710, 713, 712, 689, 691, 690, 693, 692,
+    683, 682, 684, 686, 685, 688, 687, 701, 703, 702, 705, 704, 695, 694, 696, 852, 697, 700, 699, 706 ];
+    const chars = [ 'z', 'x', 'c', 'v', 'b', 'n', 'm', 't', '.', 'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';',
+    'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0' ];
+    const notes = [ 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#',
+    'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E' ];
+    const classes = [ 122, 120, 99, 118, 98, 110, 109, 44, 46, 97, 115, 100, 102, 103, 104, 106, 107, 108,
+    59, 113, 119, 101, 114, 116, 121, 117, 105, 111, 112, 49, 50, 51, 52, 53, 54, 55, 56, 57, 48 ];
+
+    const audioContainer = document.getElementById('audio-container');
+    const noteList = document.getElementById('note-list');
+
+    // creează elementele audio
+    for (let i = 0; i < ids.length; i++) {
+      const audio = document.createElement('audio');
+      audio.id = ids[i];
+      const src = document.createElement('source');
+      src.src = base[0] + nums[i] + base[1];
+      src.type = "audio/mpeg";
+      audio.appendChild(src);
+      audioContainer.appendChild(audio);
+    }
+
+    // creează clapele
+    for (let i = 0; i < ids.length; i++) {
+      const li = document.createElement('li');
+      li.id = ids[i] + '-player';
+      li.dataset.keycode = classes[i];
+      li.className = notes[i].includes('#') ? 'black' : 'white';
+      li.innerHTML = `<div class="text">${chars[i]}</div>`;
+      noteList.appendChild(li);
+    }
+
+    document.addEventListener('touchstart', function(event){
+  const keycode = event.target.dataset.keycode;
+  if (!keycode) return;
+  const index = classes.indexOf(parseInt(keycode));
+  const id = ids[index];
+  const audio = document.getElementById(id);
+  audio.currentTime = 0;
+  audio.play();
+
+  // efect vizual clapă
+  const keyEl = document.getElementById(id + '-player');
+  keyEl.classList.add('typed');
+  setTimeout(() => keyEl.classList.remove('typed'), 200);
+});
+
+    // ascultă tastatura
+    document.onkeypress = function(event){
+      const key = event.keyCode || event.charCode;
+      const index = classes.indexOf(key);
+      if (index === -1) return;
+      const id = ids[index];
+      const audio = document.getElementById(id);
+      audio.currentTime = 0;
+      audio.play();
+      const keyEl = document.getElementById(id + '-player');
+      keyEl.classList.add('typed');
+      setTimeout(() => keyEl.classList.remove('typed'), 200);
+    };
+
+    // click pe clape
+    document.onclick = function(event){
+      const keycode = event.target.dataset.keycode;
+      if (!keycode) return;
+      const index = classes.indexOf(parseInt(keycode));
+      const id = ids[index];
+      const audio = document.getElementById(id);
+      audio.currentTime = 0;
+      audio.play();
+    };
+  </script>
+</body>
+</html>
